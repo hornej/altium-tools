@@ -31,6 +31,10 @@ the component library remains managed in Altium 365.
   inventories, export acceptance, bounded moves and destination reconciliation.
   Folder, Component Type and template destination are separate settings; moving
   items does not resolve duplicates.
+- To look up specific revisions or preview parameter and lifecycle changes
+  from a completed Workspace metadata export, use the [local library mirror](references/local-mirror.md).
+  It records the source hashes and scopes revisions to the selected Workspace and vault.
+
 - For repeated native automation or library deduplication, read
   [Workspace automation](references/workspace-automation.md). Use structured
   readback by default, qualify cache identity and model evidence, and keep
