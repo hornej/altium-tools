@@ -1,6 +1,6 @@
 ---
 name: altium-365-library-maintain
-description: Maintain existing Altium 365 components, models, templates, and metadata; diagnose library validation and save failures. Use after import for naming, model organization, parameter cleanup, enrichment, and verified synchronization. Local SchLib/PcbLib consolidation belongs to altium-library-migrate.
+description: Maintain existing Altium 365 components, models, templates, and metadata; diagnose library validation and save failures. Use after import for folder consolidation, Component Type reconciliation, naming, parameter cleanup, enrichment, and verified synchronization. Local SchLib/PcbLib consolidation belongs to altium-library-migrate.
 ---
 
 # Altium 365 library maintenance
@@ -11,6 +11,11 @@ the component library remains managed in Altium 365.
 
 ## Select the workflow
 
+- For consolidating existing Workspace folder trees, read
+  [folder organization](references/folder-organization.md). It covers complete
+  inventories, export acceptance, bounded moves and destination reconciliation.
+  Folder, Component Type and template destination are separate settings; moving
+  items does not resolve duplicates.
 - For repeated native automation or library deduplication, read
   [Workspace automation](references/workspace-automation.md). Use structured
   readback by default, qualify cache identity and model evidence, and keep
@@ -79,6 +84,11 @@ the component library remains managed in Altium 365.
    revision. Record successful item/revision pairs and exclude them from pending
    updates. On an unidentified server error, hold dependent bulk writes while
    continuing useful offline preparation.
+   For native batches, qualify destination readback at the intended scope before
+   increasing size. A one-item pilot does not establish large-export reliability.
+   An empty source or successful export dialog alone does not verify a move.
+   Apply the bounded retry rules in [Workspace automation](references/workspace-automation.md)
+   when native control or readback repeatedly fails.
 
 ## Offline helpers
 

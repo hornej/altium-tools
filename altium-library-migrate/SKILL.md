@@ -5,8 +5,12 @@ description: Discover, normalize, audit, and consolidate local Altium SchLib/Pcb
 
 # Altium library migration
 
-For metadata changes to components already stored in an Altium 365 Workspace,
-use the companion altium-365-library-maintain skill when available. Migration
+For folder consolidation, Component Type reconciliation or metadata changes to
+items already stored in an Altium 365 Workspace, use the companion
+[altium-365-library-maintain skill](../altium-365-library-maintain/SKILL.md) when
+available. Its [folder organization workflow](../altium-365-library-maintain/references/folder-organization.md)
+preserves existing identities and verifies destination records. Do not re-import
+existing items merely to reorganize them. Migration
 ends at staging/import; maintenance updates existing item revisions and verifies
 live fields, links, models, and lifecycle state. Library Importer is not an
 in-place updater. If the user chooses to replace an unused imported batch,

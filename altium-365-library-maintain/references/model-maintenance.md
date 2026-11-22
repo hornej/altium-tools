@@ -71,6 +71,13 @@ Prepare folder moves using exact model Item IDs and verified destination folders
 Do not infer model IDs from source labels or apply component synchronization to
 model folders. Folder moves, renaming, and model consolidation are separate
 operations with separate identity and reference checks.
+Read [folder organization](folder-organization.md) before moving a model cohort.
+Capture destination records and affected Where-used relationships before the
+pilot; verify arrivals and preservation afterward. A matching parent Item ID set
+proves only that set, not reference revisions or the complete relationship graph.
+A 3D preview is supplemental evidence. If reference export stalls, report the
+narrower evidence actually obtained and follow the bounded native retry rules.
+Do not extend model batches while their required destination readback is failing.
 
 Same-name groups and collision suffix families are duplicate candidates, not
 proof. Compare complete model data: pad numbers, geometry on all layers, masks,

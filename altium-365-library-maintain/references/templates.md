@@ -48,3 +48,13 @@ Component types, component destinations, symbol categories and footprint package
 folders are separate choices. Updating a component template does not move or
 rename its existing model items; use [model maintenance](model-maintenance.md)
 for those operations.
+For existing item moves and folder/type reconciliation, read
+[folder organization](folder-organization.md). A folder move does not prove the
+Component Type changed, and a template destination change does not relocate
+existing components. Classify from verified function, not the import folder name.
+
+For a default-destination-only template edit, compare exact before/after template
+revisions and confirm that unrelated parameters, required flags and model defaults
+are preserved. Review the related-component update option and keep that cascade
+off unless included in the authorized scope. Verify the new Default Folder by
+exact destination identity; do not infer it from the template's display name.

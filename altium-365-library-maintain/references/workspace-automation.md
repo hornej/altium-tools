@@ -1,7 +1,8 @@
 # Programmatic Workspace automation
 
-Use this workflow for repeated component inspection, deduplication and native
-readback. Prefer structured evidence over a screenshot after every action.
+Use this workflow for repeated component inspection, folder moves, deduplication
+and native readback. Prefer structured evidence over a screenshot after every
+action.
 Keep the selected Workspace, immutable input inventory, exact revision IDs,
 private evidence and operation journal together in the project.
 
@@ -14,14 +15,20 @@ private evidence and operation journal together in the project.
 | What does the loaded component contain? | GUID-validated native definition, parameters, actual model links and Part Choices | An editor cache can contain unsaved data; it is not release confirmation. |
 | Are models equivalent? | Exact released model revision payloads; parsed pins, pads and other relevant primitives | Matching previews or geometry hashes alone do not prove component equivalence. |
 | Did a lifecycle change persist? | Refresh/requery, then exact revision/state readback; history where needed | Reading already loaded rows proves only their current displayed values. |
+| Did a folder move persist? | Fresh destination readback of every expected item/revision and folder | An empty source, expected count or success dialog alone does not prove arrival or preservation. |
 | Does the result look right? | A representative native visual check | Images do not prove hidden pin maps, supplier identities or complete fields. |
 
 Use a documented API/connector when it exposes the required operation and is
-available to the current account. Altium's [365 API quick start](https://www.altium.com/documentation/altium-developer-center/quick-starts/365-api)
-describes a closed beta as of November 8, 2026; verify access before planning
-around it. Altium Monkey can inspect saved native files. Neither a file parser
+available to the current account. Consult Altium's
+[365 API quick start](https://www.altium.com/documentation/altium-developer-center/quick-starts/365-api)
+for current availability and access requirements before planning around it.
+Altium Monkey can inspect saved native files. Neither a file parser
 nor a desktop bridge is itself a general Workspace write API. For supported
 metadata updates, consider [synchronization](synchronization.md).
+Discover the tools actually available to the current session. Native-document
+MCP or DelphiScript support does not establish Workspace inventory or folder-move
+capability. Verify supported operations and account access before designing an
+API-based workflow; do not invent a mutation from a read-only API example.
 
 The cache and UIA details below are observations from English Altium Designer
 Professional 26.11.1, not a supported cache schema contract. Qualify them again
@@ -29,15 +36,24 @@ when the version, schema, panel layout or relevant control behavior changes.
 
 ## Establish a bounded native operation
 
-1. Record process identity, Workspace, input desktop, open documents, dirty
-   state, query/filter and intended exact revision roster. Discover panel hosts
-   with [native readback](native-readback.md); do not reuse saved HWNDs blindly.
-2. Give one controller ownership of native input. When agents are requested,
-   parallelize immutable inventory/model analysis; send native acquisition and
-   writes through that controller. A read-only comparison agent needs no cursor.
+1. Record process identity, Workspace, input desktop, current window bounds,
+   open documents, dirty state, query/filter and intended exact revision roster.
+   Discover panel hosts with [native readback](native-readback.md); do not reuse
+   saved HWNDs blindly.
+2. Give one controller ownership of native input across chats using that Altium
+   process. Use an existing lease mechanism when available; otherwise record the
+   owner and coordinate an explicit handoff. A note alone is not an enforced lock.
+   If another chat controls the window, continue offline work until handoff.
+   Revalidate process, Workspace, bounds and selection after restart, resize or
+   handoff. When agents are requested, parallelize immutable analysis and send
+   native acquisition/writes through the controller; this does not authorize
+   spawning agents or contacting others independently of the current task.
 3. Pilot one small cohort. Confirm every selected row by Item ID and Revision,
    every opened definition by GUID, and every resulting state by exact revision.
    Name, MPN and row position are not unique identifiers.
+   Before increasing a batch, prove that its full destination scope can be read
+   and reconciled. Size batches to measured verification capacity, and verify
+   one before submitting the next; a one-row success does not qualify hundreds.
 4. Poll a bounded postcondition after each action. A successful Invoke, click or
    scroll response does not establish that Altium acted. If a timeout follows a
    possible write, reconcile the actual result before retrying.
@@ -56,6 +72,30 @@ not evidence that Altium needs elevation. Any temporary workstation setting
 change needs the project's existing authorization, a recorded original value,
 one owner and restoration when coordinated native work ends. Read-only panel
 helpers do not make those changes.
+
+## Bound failed native reads and recovery
+
+For an unproven panel/export route, set a deadline for an observable postcondition
+before starting. If the expected panel, completed export or valid data is still
+unavailable at that deadline, treat the acquisition as failed. A success dialog
+does not override an invalid export. Use normal cancellation when available and
+check whether the operation actually ended; do not restart Altium blindly.
+
+Allow at most one diagnostic retry of the same failed read, after a specific
+changed condition such as a refreshed query, corrected scope or rediscovered
+window. If the same failure recurs, stop that route and dependent writes. Save
+the error, scope, elapsed time and invalid artifact; use a supported alternative
+or continue offline preparation. Do not reset this limit by varying incidental
+menu paths or filenames. Resume the route only with new diagnostic evidence or
+a qualified fix. This limit applies to failed acquisition/recovery, not normal
+bounded polling of an operation that is making progress.
+Record symptoms separately from causes: a capture/focus failure alone does not
+prove remote human activity, a crashed application or a need for elevation.
+
+After a possible write, reconcile current state before any write retry. An
+unknown result stays unknown; restoring a window does not establish whether a
+move or release committed. For folder export validation and completeness rules,
+read [folder organization](folder-organization.md).
 
 ## UIA details that affect correctness
 
@@ -176,16 +216,30 @@ a separately recorded operation. For example, MFR/MPN cleanup must preserve
 useful legacy values, purchasing choices and model links. Re-read the resulting
 revision before dependent work; template changes can affect more than labels.
 
-Use immutable evidence files and an append-only operation journal with explicit
-planned, applied and verified outcomes. On synced directories, rapid replacement
-of one progress file can encounter sharing violations; append and flush journal
+Use immutable evidence files and an append-only operation journal. Distinguish
+planned, submitted, verified, failed, unknown and held items. A submission receipt
+is not verification; a timeout after possible application is unknown, not failed
+with proof of no change. Record Workspace, operation ID, manifest hash, item and
+expected revision/source, intended result, evidence paths and observed result.
+Exclude a concurrently changed revision until reconciled. Record verification
+levels explicitly: fresh GUID pairs, native ID/revision/field checks, reference
+IDs only, or pending. Do not imply all levels prove the same facts.
+
+On synced directories, rapid replacement of one progress file can encounter
+sharing violations; append and flush journal
 events, then derive summaries. A pre-action logging failure stops that action.
 Do not hide the original failure if recovery logging also fails.
 
 On resume, reconcile journal entries with live state rather than replaying the
 whole batch. Keep the inventory snapshot immutable and record later lifecycle
-or metadata operations separately. Report inventory coverage, model/metadata
-coverage, adjudicated groups, verified writes and unresolved groups separately.
+or metadata operations separately. Derive counts and summaries from the latest
+per-item journal state, not the sum of attempts. A reverse folder map supports
+restoring location, not atomic reversal of all side effects. At a user-requested
+stop, record pending results and the first safe resume action; preserve existing
+documents, record any remaining modal operation and restore task-owned temporary
+settings according to their recorded recovery procedure.
+Report inventory coverage, model/metadata coverage, adjudicated groups, verified
+writes and unresolved groups separately.
 An ETA should distinguish measured acquisition throughput from the unmeasured
 time for conflicts, template corrections and lifecycle operations.
 
