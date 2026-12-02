@@ -66,8 +66,11 @@ SchLib records. Original library files are never saved.
 
 1. In Altium connected to the intended Workspace, add the consolidated SchLib.
 2. Split by Parameter Grouping: ComponentType. Confirm every logical group.
-3. Select existing component types/templates, folders, lifecycle and revision
-   schemes appropriate for that Workspace. Export an lmcfg.
+3. For each group, select the Component Type and inspect its assigned Workspace
+   templates. Prefer the default if its parameter meanings and units fit the
+   parts. Select a more specific template when it fits better. If none fits,
+   leave the group untemplated and note it in the import summary. Select the
+   destination folders, lifecycle and revision schemes, then export the lmcfg.
 4. Normalize the export using this build's manifest:
 
 ~~~powershell
@@ -113,6 +116,8 @@ target configuration when its schema differs; do not create GUIDs from scratch.
    MPN variants, rendered symbols, pad maps, and expected model counts.
 6. Perform import/release when authorized, or hand off to the user when they
    prefer the UI. Preserve existing authorization; do not request it repeatedly.
+   After release, compare the template item and revision on the managed
+   components with each group's selection in the exported configuration.
 
 Local configuration generation cannot verify current Workspace permissions or
 change an existing template. The scripts do not contain an import or delete mode.

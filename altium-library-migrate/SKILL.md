@@ -52,6 +52,10 @@ filling verified metadata for existing identities.
   exclusions, corrections and model choices in a profile. Do not put project
   policies into Altium Monkey or general defaults. Keep project profiles with
   their source libraries; apply only the profile selected for this migration.
+- Before exporting the Library Importer configuration, prefer a suitable
+  Workspace component template for each import group. Check the group's
+  template selection even when its Component Type and folder are correct.
+  If no template fits, continue without one and note the group.
 - Normalize an Altium-exported lmcfg for the target Workspace using the
   consolidated manifest. Preserve type/template/lifecycle/revision metadata.
   Check Name, Comment and Description independently in the import preview;

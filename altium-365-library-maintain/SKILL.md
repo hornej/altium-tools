@@ -11,6 +11,14 @@ the component library remains managed in Altium 365.
 
 ## Select the workflow
 
+- When creating a managed component, check the templates assigned to its
+  Component Type in the target Workspace. Prefer the Workspace default when it
+  fits the part's function and parameter units. If another assigned template
+  fits better, select it. If none fits, proceed without a template and note
+  the exception. Verify the template item and revision on the released component.
+  For existing components, preserve the assigned template during routine edits.
+  See [component templates](references/templates.md) for the type associations.
+
 - For a new dimension-driven land pattern, stage its datasheet dimensions with
   `scripts/ipc_footprints.py prepare --spec <JSON> --out <new directory>`. Use
   `generate` with the Altium MCP Python environment to build a new native PcbLib.
