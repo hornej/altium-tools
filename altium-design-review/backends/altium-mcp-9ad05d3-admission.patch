@@ -1,0 +1,394 @@
+diff --git a/server/SandboxScript/Sandbox.pas b/server/SandboxScript/Sandbox.pas
+index ea06327..47877d3 100644
+--- a/server/SandboxScript/Sandbox.pas
++++ b/server/SandboxScript/Sandbox.pas
+@@ -80,6 +80,7 @@ var
+     // === USER VARS (filled in by the run_altium_script tool) ===
+     // === END USER VARS ===
+ begin
++    // === RUN ADMISSION ===
+     LogPath := '%LOG_PATH%';
+     OutPath := '%OUT_PATH%';
+     LogLines := TStringList.Create;
+diff --git a/server/main.py b/server/main.py
+index 3748edf..65dbf77 100644
+--- a/server/main.py
++++ b/server/main.py
+@@ -1382,6 +1382,27 @@ async def run_altium_script(ctx: Context, script: str, timeout_seconds: int = 12
+                            "problems": problems, "executor_wedged": False}, indent=2)
+
+     sb = _sandbox()
++    with sb.exclusive() as acquired:
++        if not acquired:
++            return json.dumps({"success": False, "state": "busy", "error": "Another Altium sandbox run is active"})
++        unfinished = sb.unfinished()
++        if unfinished:
++            idle = await sandbox.finish_worker(sb.probe)
++            if idle:
++                for marker in unfinished:
++                    marker.unlink(missing_ok=True)
++            return json.dumps({"success": False, "state": "previous_outcome_unknown", "executor_idle": idle,
++                               "previous_runs": [p.stem for p in unfinished],
++                               "error": "An earlier script started without a result. Check its target before retrying."})
++        files = sb.new_run_files()
++        try:
++            return await _run_sandbox_locked(sb, files, script, timeout_seconds)
++        finally:
++            # Includes client cancellation and errors after dispatch.
++            files.cancel_queued()
++
++
++async def _run_sandbox_locked(sb, files, script, timeout_seconds):
+     report = {}
+     # A script-error dialog left open blocks every new run. Answer it only
+     # when a script of ours is stuck; one from the user's own script is theirs.
+@@ -1392,12 +1413,16 @@ async def run_altium_script(ctx: Context, script: str, timeout_seconds: int = 12
+                 "error": "not run: Altium is showing a script error dialog from a script the MCP "
+                          "did not start. Answer or close it in Altium, then retry.",
+                 "executor_wedged": False}, indent=2)
+-        report["recovered_before_run"] = await asyncio.to_thread(sb.recover)
++        report["recovered_before_run"] = await sandbox.finish_worker(sb.recover)
+         if report["recovered_before_run"]["recovered"]:
+             _clear_script_stuck()
+
++    existing = sandbox.altium_dialogs()
++    if existing:
++        return json.dumps({"success": False, "state": "blocked_by_dialog",
++                           "error": "Altium already has a dialog open. No script was dispatched.",
++                           "dialog_titles": [d.title for d in existing]})
+     try:
+-        files = sb.new_run_files()
+         built = sb.write(files, script)
+     except Exception as e:
+         return json.dumps({"success": False, "error": f"could not write the run file: {e}"})
+@@ -1412,6 +1437,12 @@ async def run_altium_script(ctx: Context, script: str, timeout_seconds: int = 12
+     while not files.result.exists() and time.time() - start < timeout_seconds:
+         await asyncio.sleep(0.5)
+         for d in sandbox.altium_dialogs():
++            if d.title in ("Confirm", "Warning") and not files.started.exists():
++                if files.cancel_queued():
++                    return json.dumps({"success": False, "state": "blocked_by_dialog", "dialog_title": d.title,
++                                       "error": "Altium requested input before the script started. The queued run was cancelled.",
++                                       "dialogs_dismissed": len(dismissed), **report})
++                continue
+             # A syntax error stops the script before 'sandbox start' is
+             # logged and shows Altium's Error box instead of the
+             # "Continue execution?" dialog
+@@ -1451,13 +1482,16 @@ async def run_altium_script(ctx: Context, script: str, timeout_seconds: int = 12
+
+     if error_dialog:
+         # The dialog came from our run, so the stuck script is ours
++        cancelled = files.cancel_queued()
++        started = files.started.exists() or bool(steps)
+         _mark_script_stuck("run_altium_script")
+-        recovery = await asyncio.to_thread(sb.recover)
++        recovery = await sandbox.finish_worker(sb.recover)
+         if recovery["recovered"]:
+             _clear_script_stuck()
+-        started = bool(steps)
++            files.started.unlink(missing_ok=True)
+         return json.dumps({
+             "success": False,
++            "safe_to_retry": cancelled and not started,
+             "error": "run-time error" if started else "compile error",
+             "altium_message": error_dialog.text or (
+                 "Altium showed an Error box before the script started; its text cannot be read "
+@@ -1484,20 +1518,23 @@ async def run_altium_script(ctx: Context, script: str, timeout_seconds: int = 12
+     # it. If it never started, something else holds Altium - possibly a
+     # script the user is running or debugging - so stop only when a script
+     # of ours is known to be stuck.
+-    if steps or STUCK_MARKER.exists():
++    if files.cancel_queued():
++        return json.dumps({"success": False, "state": "cancelled_before_start", "safe_to_retry": True,
++                           "error": "Altium did not start the script before its deadline. A late launch cannot execute it.",
++                           "steps": steps, **report}, indent=2)
++    if files.started.exists() or steps or STUCK_MARKER.exists():
+         _mark_script_stuck("run_altium_script")
+-        recovery = await asyncio.to_thread(sb.recover)
++        recovery = await sandbox.finish_worker(sb.recover)
+         if recovery["recovered"]:
+             _clear_script_stuck()
++            files.started.unlink(missing_ok=True)
+         return json.dumps({
+             "success": False,
++            "safe_to_retry": False,
++            "state": "started_outcome_unknown",
+             "error": f"no result after {timeout_seconds} s",
+             "last_step_reached": steps[-1] if steps else None,
+-            "diagnosis": ("The script started but did not finish: it was still running or "
+-                          "stopped without a dialog. The debugger has been stopped, so it is no "
+-                          "longer running." if steps else
+-                          "Altium never started the script: a script of ours was stuck and has "
+-                          "been stopped."),
++            "diagnosis": "The script may already have changed its target. Inspect the target before retrying.",
+             "steps": steps,
+             "executor_wedged": not recovery["recovered"],
+             "recovery": recovery, **report}, indent=2)
+@@ -3133,2 +3170,2 @@ if __name__ == "__main__":
+     # Run the server
+-    mcp.run(transport='stdio')
+\ No newline at end of file
++    mcp.run(transport='stdio')
+diff --git a/server/sandbox.py b/server/sandbox.py
+index 91a0b5a..6edb513 100644
+--- a/server/sandbox.py
++++ b/server/sandbox.py
+@@ -24,12 +24,14 @@ it is open every later script run is ignored. Answering it with Cancel stops
+ the script; -REditScript:Stop then clears any paused debugger state.
+ """
+
++import asyncio
+ import ctypes
+-import itertools
+ import os
+ import re
+ import subprocess
+ import time
++import uuid
++from contextlib import contextmanager
+ from dataclasses import dataclass
+ from pathlib import Path
+ from typing import List, Optional
+@@ -164,7 +166,7 @@ class BuiltScript:
+     vars_first_line: int          # 1-based line in `text` of the first user declaration
+
+
+-def build_script(template: str, script: str, log_path: str, out_path: str) -> BuiltScript:
++def build_script(template: str, script: str, log_path: str, out_path: str, admission: str = "") -> BuiltScript:
+     """Fill the template: user declarations, script body and the log/result paths."""
+     split = split_var_block(script)
+     decls, body = split.decls, split.body
+@@ -172,7 +174,12 @@ def build_script(template: str, script: str, log_path: str, out_path: str) -> Bu
+         raise ValueError("template must contain the experiment markers exactly once")
+     if template.count(VARS_BEGIN) != 1 or template.count(VARS_END) != 1:
+         raise ValueError("template must contain the user-vars markers exactly once")
+-    text = template.replace(LOG_TOKEN, log_path).replace(OUT_TOKEN, out_path)
++    text = template.replace(LOG_TOKEN, log_path.replace("'", "''")).replace(OUT_TOKEN, out_path.replace("'", "''"))
++    if admission:
++        marker = "// === RUN ADMISSION ==="
++        if text.count(marker) != 1:
++            raise ValueError("sandbox template lacks its one-time run admission marker")
++        text = text.replace(marker, admission)
+
+     def fill(src, begin, end, lines, indent):
+         pre, rest = src.split(begin, 1)
+@@ -308,12 +315,6 @@ def answer_dialog(d: Dialog) -> None:
+         user32.PostMessageW(d.hwnd, WM_CLOSE, 0, 0)
+
+
+-# One counter per server process: a Sandbox is created for every call, so a
+-# per-instance counter would restart at 1 and two calls within the same
+-# second would get the same file names
+-_RUN_COUNTER = itertools.count(1)
+-
+-
+ def read_when_ready(path: Path, reader, timeout: float = 5.0) -> str:
+     """Read a file Altium may still have open for writing.
+
+@@ -336,6 +337,37 @@ class RunFiles:
+     log: Path
+     result: Path
+
++    @property
++    def permit(self) -> Path:
++        return self.script.with_suffix(".permit")
++
++    @property
++    def started(self) -> Path:
++        return self.script.with_suffix(".started")
++
++    def cancel_queued(self) -> bool:
++        # Competes atomically with RenameFile in Altium. Only one can claim the permit.
++        try:
++            self.permit.unlink()
++            return True
++        except FileNotFoundError:
++            return False
++
++
++async def finish_worker(job):
++    """Keep the caller's sandbox lock through a recovery already running on another thread."""
++    work = asyncio.create_task(asyncio.to_thread(job))
++    try:
++        return await asyncio.shield(work)
++    except asyncio.CancelledError:
++        while not work.done():
++            try:
++                await asyncio.shield(work)
++            except asyncio.CancelledError:
++                continue
++        work.result()
++        raise
++
+
+ @dataclass
+ class Sandbox:
+@@ -347,15 +379,45 @@ class Sandbox:
+
+     def new_run_files(self, tag: str = "Sbx") -> RunFiles:
+         self.runs_dir.mkdir(parents=True, exist_ok=True)
+-        stem = f"{tag}_{time.strftime('%Y%m%d_%H%M%S')}_{os.getpid()}_{next(_RUN_COUNTER)}"
++        stem = f"{tag}_{time.strftime('%Y%m%d_%H%M%S')}_{uuid.uuid4().hex}"
+         return RunFiles(self.runs_dir / f"{stem}.pas", self.runs_dir / f"{stem}_log.txt",
+                         self.runs_dir / f"{stem}_result.txt")
+
+     def write(self, files: RunFiles, script: str) -> BuiltScript:
+-        built = build_script(self.template.read_text(encoding="utf-8"), script, str(files.log), str(files.result))
+-        files.script.write_text(built.text, encoding="utf-8")
++        permit = str(files.permit).replace("'", "''")
++        started = str(files.started).replace("'", "''")
++        admission = f"if not RenameFile('{permit}', '{started}') then Exit;"
++        built = build_script(self.template.read_text(encoding="utf-8"), script, str(files.log), str(files.result), admission)
++        with files.script.open("x", encoding="utf-8") as output:
++            output.write(built.text)
++        files.permit.touch(exist_ok=False)
+         return built
+
++    @contextmanager
++    def exclusive(self):
++        """One sandbox caller across server processes. The OS releases this on process exit."""
++        self.runs_dir.mkdir(parents=True, exist_ok=True)
++        with (self.runs_dir / "sandbox.lock").open("a+b") as lock:
++            lock.seek(0)
++            try:
++                if os.name == "nt":
++                    import msvcrt
++                    msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
++                else:
++                    import fcntl
++                    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
++            except OSError:
++                yield False
++                return
++            yield True
++
++    def unfinished(self) -> list:
++        # Called only under exclusive(). A crashed process cannot own these permits.
++        for permit in self.runs_dir.glob("Sbx_*.permit"):
++            permit.unlink(missing_ok=True)
++        return [p for p in self.runs_dir.glob("Sbx_*.started")
++                if not p.with_name(p.stem + "_result.txt").exists()]
++
+     def launch(self, files: RunFiles) -> None:
+         cmd = (f'"{self.altium_exe}" -RScriptingSystem:RunScriptFile('
+                f'FileName={files.script}^|ProcName=Run)')
+@@ -377,6 +439,7 @@ class Sandbox:
+                 if d.is_error_box:
+                     answer_dialog(d)
+             time.sleep(0.5)
++        files.cancel_queued()
+         return False
+
+     def recover(self, attempts: int = 3) -> dict:
+@@ -406,7 +469,11 @@ class Sandbox:
+         try:
+             files = sorted(self.runs_dir.glob("*.pas"), key=lambda p: p.stat().st_mtime)
+             for old in files[:-self.keep_runs]:
+-                for p in (old, old.with_name(old.stem + "_log.txt"), old.with_name(old.stem + "_result.txt")):
++                result = old.with_name(old.stem + "_result.txt")
++                started = old.with_suffix(".started")
++                if old.with_suffix(".permit").exists() or (started.exists() and not result.exists()):
++                    continue
++                for p in (old, old.with_name(old.stem + "_log.txt"), started, result):
+                     try:
+                         p.unlink()
+                     except OSError:
+diff --git a/server/tests/test_sandbox.py b/server/tests/test_sandbox.py
+index e693f46..e367789 100644
+--- a/server/tests/test_sandbox.py
++++ b/server/tests/test_sandbox.py
+@@ -3,9 +3,12 @@
+ Run from the repo root:  python -m unittest server.tests.test_sandbox -v
+ or from server/:          python -m unittest tests.test_sandbox -v
+ """
++import asyncio
+ import os
+ import re
+ import sys
++import tempfile
++import threading
+ import unittest
+ from pathlib import Path
+
+@@ -127,6 +130,81 @@ class MapLineTest(unittest.TestCase):
+
+
+ class RunFilesTest(unittest.TestCase):
++    def setUp(self):
++        directory = tempfile.TemporaryDirectory()
++        self.addCleanup(directory.cleanup)
++        self.sb = sandbox.Sandbox("x2.exe", Path(__file__).resolve().parents[1] / "SandboxScript" / "Sandbox.pas",
++                                  Path(directory.name) / "Josh's runs", keep_runs=1)
++
++    def write_run(self):
++        files = self.sb.new_run_files()
++        self.sb.write(files, "ResultText := 'my edit';")
++        return files
++
++    def test_cancel_before_start_prevents_late_claim(self):
++        run = self.write_run()
++        script = run.script.read_text(encoding="utf-8")
++        self.assertLess(script.index("if not RenameFile("), script.index("SandboxLog('sandbox start')"))
++        self.assertIn("Josh''s runs", script)
++        self.assertTrue(run.cancel_queued())
++        self.assertFalse(run.cancel_queued())
++        with self.assertRaises(FileNotFoundError):
++            run.permit.rename(run.started)
++
++    def test_claim_before_cancel_preserves_unknown_outcome(self):
++        run = self.write_run()
++        run.permit.rename(run.started)
++        self.assertFalse(run.cancel_queued())
++        orphan = self.write_run()
++        self.assertEqual(self.sb.unfinished(), [run.started])
++        self.assertFalse(orphan.permit.exists())
++        run.result.write_text("complete")
++        self.assertEqual(self.sb.unfinished(), [])
++
++    def test_competing_run_fails_until_owner_releases(self):
++        with self.sb.exclusive() as first:
++            self.assertTrue(first)
++            with self.sb.exclusive() as second:
++                self.assertFalse(second)
++        with self.sb.exclusive() as later:
++            self.assertTrue(later)
++
++    def test_client_disconnect_keeps_lock_until_recovery_finishes(self):
++        async def exercise():
++            entered, release = threading.Event(), threading.Event()
++            def recover():
++                entered.set()
++                release.wait(5)
++            async def caller():
++                with self.sb.exclusive() as acquired:
++                    self.assertTrue(acquired)
++                    await sandbox.finish_worker(recover)
++            task = asyncio.create_task(caller())
++            self.assertTrue(await asyncio.to_thread(entered.wait, 3))
++            try:
++                task.cancel()
++                await asyncio.sleep(0)
++                with self.sb.exclusive() as acquired:
++                    self.assertFalse(acquired)
++            finally:
++                release.set()
++            with self.assertRaises(asyncio.CancelledError):
++                await task
++        asyncio.run(exercise())
++
++    def test_pruning_retains_uncertain_and_queued_work(self):
++        uncertain, queued, recent = (self.write_run() for _ in range(3))
++        uncertain.permit.rename(uncertain.started)
++        os.utime(recent.script, (2_000_000_000, 2_000_000_000))
++        self.sb.prune()
++        self.assertTrue(uncertain.started.exists())
++        self.assertTrue(queued.script.exists())
++        uncertain.result.touch()
++        queued.cancel_queued()
++        self.sb.prune()
++        self.assertFalse(uncertain.started.exists())
++        self.assertFalse(queued.script.exists())
++
+     def test_names_unique_across_sandbox_instances(self):
+         # main.py builds a new Sandbox for every call; names must still differ
+         # within the same second

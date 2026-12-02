@@ -137,6 +137,10 @@ git -C $backend apply --check $patch
 git -C $backend apply $patch
 ```
 
+The archived v0.5.1 patch reproduces the retry guard used by the November
+installation. It applies to upstream commit `9ad05d3009912d54ed183221abd244bb86f18696`.
+[Archived patch](../altium-design-review/backends/altium-mcp-9ad05d3-admission.patch) · [v0.5.1 source](https://github.com/coffeenmusic/altium-mcp/tree/9ad05d3009912d54ed183221abd244bb86f18696)
+
 ## Qualification
 
 On December 2, 2026, Backplane 0.16.5 rendered the board, schematic and 3D
