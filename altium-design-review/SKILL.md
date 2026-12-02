@@ -163,6 +163,13 @@ After generating the selected outputs, use the optional
 to inspect the actual Gerber/drill files with Gerbonara, including expected layer
 roles and source hashes.
 
+For ambiguous straight draws after a region in an absolute 2:5 imperial
+top-copper Gerber, run `python scripts/check_antenna_gerber.py <top.GTL> <top_layer/features>`
+from this skill directory. Supply the matching ODB++ features from the same
+OutputJob run. The default check leaves the Gerber intact and returns 1 if a
+verified draw needs explicit linear mode. Use `--apply` to write those G01
+corrections in place.
+
 ## Recheck and handoff
 
 For a design follow-up after managed-library metadata synchronization, compare

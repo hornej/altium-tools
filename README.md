@@ -45,10 +45,12 @@ directory layout.
 | Helper | Result |
 | --- | --- |
 | `audit_exports.py` | Reads BOM/PnP CSV and saved Altium variant metadata; writes a new JSON report. |
+| [check_antenna_gerber.py](altium-design-review/scripts/check_antenna_gerber.py) | Checks ambiguous straight draws in an Altium 2:5 imperial top-copper Gerber against matching ODB++ features. |
 | `native_inventory.py` | Inventories saved schematic/PCB files using Altium Monkey. Full circuit and physical-instance reconciliation remain review work. |
 | [Shared connectivity and CAM adapters](altium-design-review/references/connectivity-integration.md) | Optional Universal Netlist pin/net evidence and Gerbonara manufacturing-file inspection from `hw-skills`; Altium project/variant and OutputJob handoffs are documented here. |
 | `migrate.py` / `normalize_config.py` | Generate local library staging and adapt an exported importer configuration. |
 | `sync_artifacts.py` | Prepares synchronization CSV/schema files or summarizes a private log; does not execute Workspace updates. |
+| [inventory_plan.py](altium-365-library-maintain/scripts/inventory_plan.py) | Builds a folder inventory and proposed move report from a frozen cache for the specified Workspace GUID. |
 | `altium_panel_probe.py` | Discovers native panels and optionally performs scoped read-only UIA queries through Adom Bridge. |
 | `altium_explorer_states.py` / `Read-AltiumExplorerStates.ps1` | Summarize or acquire scoped Explorer state evidence; see the native-readback reference for requirements and limits. |
 

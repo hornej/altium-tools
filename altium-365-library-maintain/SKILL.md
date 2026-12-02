@@ -92,6 +92,18 @@ the component library remains managed in Altium 365.
 
 ## Offline helpers
 
+To plan folder changes from a frozen SQLite cache, run the inventory planner
+from this skill directory with the GUID of the Workspace that supplied the cache.
+
+```sh
+python scripts/inventory_plan.py CACHE.sqlite NEW_OUTPUT_DIR --workspace-id WORKSPACE_UUID
+```
+
+The planner opens the cache read-only and records the GUID in the `vault_guid`
+field of the item CSVs and `summary.json`. Use `--diode-pilot-folder PATH` for
+an exact source folder. Template follow-ups cover `Components/` by default.
+Use `--template-root-prefix PREFIX` to include additional folder prefixes.
+
 scripts/sync_artifacts.py uses the Python 3.10+ standard library only. It can
 prepare an isolated UTF-8 CSV/schema and source-hash manifest, or summarize a
 single invocation's server log. It does not contact Altium, verify catalog
