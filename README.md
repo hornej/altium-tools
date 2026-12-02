@@ -54,6 +54,7 @@ directory layout.
 | `migrate.py` / `normalize_config.py` | Generate local library staging and adapt an exported importer configuration. |
 | `sync_artifacts.py` | Prepares synchronization CSV/schema files or summarizes a private log; does not execute Workspace updates. |
 | [inventory_plan.py](altium-365-library-maintain/scripts/inventory_plan.py) | Builds a folder inventory and proposed move report from a frozen cache for the specified Workspace GUID. |
+| [library_mirror.py](altium-365-library-maintain/references/local-mirror.md) | Imports a captured Workspace metadata export into a local SQLite database, looks up exact revisions and previews parameter or lifecycle changes offline. |
 | `altium_panel_probe.py` | Discovers native panels and optionally performs scoped read-only UIA queries through Adom Bridge. |
 | `altium_explorer_states.py` / `Read-AltiumExplorerStates.ps1` | Summarize or acquire scoped Explorer state evidence; see the native-readback reference for requirements and limits. |
 
