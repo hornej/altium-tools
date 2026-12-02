@@ -1,6 +1,6 @@
 ---
 name: altium-365-library-maintain
-description: Maintain existing Altium 365 components, models, templates, and metadata; diagnose library validation and save failures. Use after import for folder consolidation, Component Type reconciliation, naming, parameter cleanup, enrichment, and verified synchronization. Local SchLib/PcbLib consolidation belongs to altium-library-migrate.
+description: Maintain Altium 365 components, models, templates and metadata. Stage dimension-driven IPC footprints in a native PcbLib, verify saved geometry, diagnose save failures and prepare Workspace synchronization. Use after import for folder consolidation, Component Type reconciliation, naming, parameter cleanup and enrichment. Local SchLib/PcbLib consolidation belongs to altium-library-migrate.
 ---
 
 # Altium 365 library maintenance
@@ -10,6 +10,13 @@ and a Components Synchronization Configuration (.CmpSync) are update inputs;
 the component library remains managed in Altium 365.
 
 ## Select the workflow
+
+- For a new dimension-driven land pattern, stage its datasheet dimensions with
+  `scripts/ipc_footprints.py prepare --spec <JSON> --out <new directory>`. Use
+  `generate` with the Altium MCP Python environment to build a new native PcbLib.
+  Inspect the saved pad, layer and outline readback before choosing a managed model
+  revision. The [SOIC-8 input](examples/ipc-soic8.json) and
+  [integration guide](../docs/backplane.md#ipc-footprints) give the tested example.
 
 - For consolidating existing Workspace folder trees, read
   [folder organization](references/folder-organization.md). It covers complete

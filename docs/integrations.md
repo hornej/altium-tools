@@ -30,8 +30,12 @@ is deferred.
 
 ## Existing command contracts
 
+The [Backplane integration guide](backplane.md) covers the pre-ECO comparator,
+two-revision viewer, native IPC generator, and the retry guard for the pinned
+Altium MCP sandbox. It includes the commands and the AD26.12.2 qualification.
+
 Two shared file-analysis adapters are now integrated through the optional
-`hardware-design-review` skill: Universal Netlist 1.14.4 for saved pin/net membership
+`hardware-design-review` skill: Universal Netlist 1.16.1 for saved pin/net membership
 and Gerbonara 1.6.3 for manufacturing-file inspection. See the
 [Altium handoff and qualification scope](../altium-design-review/references/connectivity-integration.md).
 Their implementations and dependencies live in `hw-skills`; existing Altium

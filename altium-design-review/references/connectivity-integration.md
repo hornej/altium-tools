@@ -9,7 +9,7 @@ Existing Monkey inventory and BOM/variant commands remain available unchanged.
 ## Altium connectivity handoff
 
 Follow the companion's [connectivity instructions](https://github.com/hornej/hw-skills/blob/main/hardware-design-review/references/connectivity.md)
-to install its pinned Universal Netlist 1.14.4 dependency beside that skill.
+to install its pinned Universal Netlist 1.16.1 dependency beside that skill.
 Run its `scripts/inspect_connectivity.mjs` with the exact `.PrjPcb`, named assembly
 variant when present, and a new report path. Use installed skill paths or explicit
 checkout paths; neither repository assumes a sibling checkout.

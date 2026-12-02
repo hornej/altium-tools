@@ -1,5 +1,9 @@
 # Validation
 
+On December 2, 2026, all 32 migration tests passed on Windows with CPython
+3.12 and Altium Monkey 2026.11.26. The tests wrote and reopened the generated
+symbol and footprint libraries with this release.
+
 The 32 synthetic migration tests passed on Windows with CPython 3.12 and
 `altium-monkey==2026.9.22` on 2026-11-10. The 14 design-review tests also passed
 with that runtime. Consolidation gives each retained symbol

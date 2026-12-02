@@ -58,17 +58,17 @@ try
             try
                 if Prj.DM_ProjectFullPath <> Target then ResultText := 'ERROR: Wrong project path' else
                 begin
-                SandboxLog('Opening an exact project sheet before forced compile');
-                for Di := 0 to Prj.DM_LogicalDocumentCount - 1 do
+                SandboxLog('Resolving the native top-level schematic');
+                CompileCancelled := False;
+                CompileOk := Prj.DM_CompileEx(True, CompileCancelled);
+                D := Prj.DM_TopLevelLogicalDocument;
+                if (not CompileOk) or CompileCancelled or (D = Nil) then
+                    ResultText := 'ERROR: Could not resolve the native project hierarchy' else
                 begin
-                    D := Prj.DM_LogicalDocuments(Di);
-                    if D.DM_DocumentKind = 'SCH' then
-                    begin
-                        SD := Client.OpenDocument('SCH', D.DM_FullPath);
-                        if SD <> Nil then Client.ShowDocument(SD);
-                        Break;
-                    end;
-                end;
+                SandboxLog('Opening top-level schematic ' + D.DM_FullPath);
+                SD := Client.OpenDocument('SCH', D.DM_FullPath);
+                if SD = Nil then ResultText := 'ERROR: Top-level schematic did not open' else
+                begin
                 SandboxLog('Forcing full compile of disposable project');
                 CompileCancelled := False;
                 CompileOk := Prj.DM_CompileEx(True, CompileCancelled);
@@ -92,6 +92,8 @@ try
                 Rows.SaveToFile(Root + 'native-connectivity.tsv');
                 ResultText := 'native_components=' + IntToStr(Flat.DM_ComponentCount) + ';native_pins=' + IntToStr(PinTotal);
                 if PinTotal = 0 then ResultText := 'ERROR: Empty native membership; ' + ResultText;
+                end;
+                end;
                 end;
                 end;
                 end;

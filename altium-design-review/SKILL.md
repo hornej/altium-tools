@@ -1,6 +1,6 @@
 ---
 name: altium-design-review
-description: Review Altium BOMs, replacements, schematics, variants, PCB rules and xSignals; verify release readiness and manufacturing outputs. Use for design reviews, rule updates, PCB release checklists, OutputJob preparation, and saved-design or export rechecks.
+description: Review Altium BOMs, replacements, schematics, variants, PCB rules and xSignals, release readiness and manufacturing outputs. Use for design reviews, rule updates, PCB release checklists, OutputJob preparation, and saved-design or export rechecks. Compare compiled pins to PCB pads before an ECO and inspect board, sheet and 3D views across Git revisions.
 ---
 
 # Altium design review
@@ -31,6 +31,20 @@ into a default for others.
   one design is not a global preferred MPN or manufacturer.
 - Review the requested scope. A focused resistor question does not require a full
   board audit; "all parts available" requires every in-scope orderable MPN.
+
+## Schematic-to-layout and revision comparisons
+
+For schematic-to-layout checks, run `scripts/pre_eco.py --project <PrjPcb> --pcb
+<PcbDoc> --variant <variant> --out <new.json>` with Altium Monkey and the installed
+`hardware-design-review` connectivity companion. Add `--compile-in <new scratch
+directory>` for an independent Altium compile of the saved default-variant
+sources. Read the pad differences, singleton list and unchecked footprints.
+
+For a visual revision review, use `scripts/backplane_review.py prepare --project
+<PrjPcb> --base <commit> --head <commit> --out <new directory>`, followed by
+`view --bundle <directory>`. The `install` subcommand sets up the pinned viewer.
+Use `--sheet` or `--pcb` on prepare to select one drawing, and `--probe-ref` on
+view to record hits. Use the [command and qualification guide](../docs/backplane.md).
 
 ## Supplier constraints during design and review
 

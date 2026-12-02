@@ -12,7 +12,7 @@ for the source revision and commit mapping.
 | Skill | Use it for |
 | --- | --- |
 | [altium-library-migrate](altium-library-migrate/SKILL.md) | Discover, normalize, audit and consolidate SchLib/PcbLib libraries; prepare Library Importer inputs. |
-| [altium-365-library-maintain](altium-365-library-maintain/SKILL.md) | Maintain Workspace metadata, models and templates; prepare synchronization inputs; inspect native panels and diagnose saves. |
+| [altium-365-library-maintain](altium-365-library-maintain/SKILL.md) | Maintain Workspace metadata, models and templates, stage native IPC footprints, and verify saves. |
 | [altium-design-review](altium-design-review/SKILL.md) | Review Altium BOMs, assembly variants, native sources, PCB rules, xSignals and release outputs. |
 
 Skill names and helper command lines are unchanged. Generic component selection,
@@ -47,6 +47,9 @@ directory layout.
 | `audit_exports.py` | Reads BOM/PnP CSV and saved Altium variant metadata; writes a new JSON report. |
 | [check_antenna_gerber.py](altium-design-review/scripts/check_antenna_gerber.py) | Checks ambiguous straight draws in an Altium 2:5 imperial top-copper Gerber against matching ODB++ features. |
 | `native_inventory.py` | Inventories saved schematic/PCB files using Altium Monkey. Full circuit and physical-instance reconciliation remain review work. |
+| [Pre-ECO comparison](docs/backplane.md#schematic-to-pcb-comparison) | Compare physical schematic pins, component footprints and PCB pad nets. Optionally compile a disposable copy in Altium and verify every membership. |
+| [Revision viewer](docs/backplane.md#revision-viewer) | Open two commits in Backplane, cross-probe a designator, and export board and sheet difference overlays. |
+| [IPC footprint generator](docs/backplane.md#ipc-footprints) | Turn datasheet dimensions into a staged native PcbLib with saved pad and outline readback. |
 | [Shared connectivity and CAM adapters](altium-design-review/references/connectivity-integration.md) | Optional Universal Netlist pin/net evidence and Gerbonara manufacturing-file inspection from `hw-skills`; Altium project/variant and OutputJob handoffs are documented here. |
 | `migrate.py` / `normalize_config.py` | Generate local library staging and adapt an exported importer configuration. |
 | `sync_artifacts.py` | Prepares synchronization CSV/schema files or summarizes a private log; does not execute Workspace updates. |
@@ -75,7 +78,7 @@ refuses an existing output path; a produced report is not engineering signoff.
 | Workflow | Requirements |
 | --- | --- |
 | CSV review and synchronization-file preparation | Python 3.10+, standard library only |
-| Binary migration and saved native inventory | CPython 3.12 and `altium-monkey==2026.9.22`; see [requirements](altium-library-migrate/scripts/requirements.txt) and [workflow](altium-library-migrate/references/workflow.md) |
+| Binary migration and saved native inventory | CPython 3.12 and `altium-monkey==2026.11.26`; see [requirements](altium-library-migrate/scripts/requirements.txt) and [workflow](altium-library-migrate/references/workflow.md) |
 | Native import, editing and Workspace release | Altium Designer on Windows, appropriate Workspace access and features |
 | Scoped panel queries | Python 3.10+, running Altium and Adom Bridge; see [native readback](altium-365-library-maintain/references/native-readback.md) |
 
@@ -97,6 +100,7 @@ From the repository root, with the pinned engine installed for migration:
 python -B -m unittest discover -s altium-library-migrate/tests -v
 python -B -m unittest discover -s altium-365-library-maintain/tests -v
 python -B -m unittest discover -s altium-design-review/tests -v
+node --test altium-design-review/tests/backplane_overlay.test.mjs
 ```
 
 The synthetic tests do not need a private project, live Workspace, desktop input

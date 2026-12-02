@@ -1,0 +1,26 @@
+{
+  "package": "SOIC",
+  "footprints": [
+    {
+      "FootprintName": "SOIC127P600X175-8N",
+      "FootprintDescription": "SOIC-8 TI D IPC nominal",
+      "Hmin": 5.8,
+      "Hmax": 6.2,
+      "Bmin": 0.31,
+      "Bmax": 0.51,
+      "Lmin": 0.4,
+      "Lmax": 1.27,
+      "Emin": 3.8,
+      "Emax": 4,
+      "Dmin": 4.8,
+      "Dmax": 5,
+      "Amin": 1.35,
+      "Amax": 1.75,
+      "A1min": 0.1,
+      "A1max": 0.25,
+      "PinCount": 8,
+      "Pitch": 1.27,
+      "DensityLevel": "N"
+    }
+  ]
+}
